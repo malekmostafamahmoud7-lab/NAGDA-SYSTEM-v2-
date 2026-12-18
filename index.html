@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07090b">
+<title>NAGDA | منصة الاستجابة السريعة والتنسيق الميداني</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+
+:root {
+  color-scheme: dark;
+  --bg:#07090b;
+  --surface:#111317;
+  --surface-2:#191c22;
+  --input-bg:#0a0c0f;
+  --map-bg:#0a0c0f;
+  --bnav-bg:rgba(17,19,23,.96);
+  --line:rgba(20,184,166,.16);
+  --line-strong:rgba(20,184,166,.34);
+  --text:#ffffff;
+  --muted:#9ca3af;
+  --placeholder:#6b7280;
+  --accent:#ef4444;
+  --accent-dark:#dc2626;
+  --teal:#14b8a6;
+  --teal-dark:#0d9488;
+  --teal-soft:rgba(20,184,166,.14);
+  --radius:16px;
+}
+
+body.light-theme {
+  color-scheme: light;
+  --bg:#ffffff;
+  --surface:#f4f7f7;
+  --surface-2:#e6f2f0;
+  --input-bg:#ffffff;
+  --map-bg:#e6f2f0;
+  --bnav-bg:rgba(255,255,255,.96);
+  --line:rgba(13,148,136,.20);
+  --line-strong:rgba(13,148,136,.38);
+  --text:#0b1114;
+  --muted:#4b5563;
+  --placeholder:#6b7280;
+  --accent:#ef4444;
+  --accent-dark:#dc2626;
+  --teal:#0d9488;
+  --teal-dark:#0f766e;
+  --teal-soft:rgba(13,148,136,.12);
+}
+
+*, *::before, *::after { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  margin:0;
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Cairo",Tahoma,Arial,sans-serif;
+  line-height:1.65;
+  padding-bottom:84px;
+  transition:background-color .22s ease, color .22s ease;
+}
+
+button, input, select, textarea {
+  font:inherit;
+  font-size:16px;
+}
+
+button { cursor:pointer; }
+a { color:inherit; }
+
+/* Intro Splash Screen */
+.intro-screen {
+  position:fixed;
+  inset:0;
+  z-index:120;
+  background:var(--bg);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  padding:24px;
+  transition:opacity .45s ease, visibility .45s ease;
+}
+
+.intro-screen.hide {
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+
+.intro-emblem {
+  width:76px;
+  height:76px;
+  border-radius:18px;
+  border:1px solid var(--line-strong);
+  background:var(--surface);
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  animation:emblemIn .55s cubic-bezier(.22,1,.36,1) both;
+}
+
+.intro-emblem img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  padding:8px;
+}
+
+.intro-title {
+  font-size:1.95rem;
+  font-weight:900;
+  letter-spacing:2.5px;
+  color:var(--teal);
+  line-height:1.1;
+  animation:fadeSlideUp .55s .08s cubic-bezier(.22,1,.36,1) both;
+}
+
+.intro-sub {
+  font-size:.86rem;
+  font-weight:700;
+  color:var(--muted);
+  animation:fadeSlideUp .55s .15s cubic-bezier(.22,1,.36,1) both;
+}
+
+.intro-bar {
+  width:140px;
+  height:3px;
+  border-radius:999px;
+  background:var(--surface-2);
+  overflow:hidden;
+  margin-top:4px;
+  animation:fadeSlideUp .55s .2s cubic-bezier(.22,1,.36,1) both;
+}
+
+.intro-bar-fill {
+  height:100%;
+  width:0%;
+  background:var(--teal);
+  animation:barFill .95s ease-out forwards;
+}
+
+@keyframes emblemIn {
+  from { opacity:0; transform:scale(.9); }
+  to { opacity:1; transform:scale(1); }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity:0; transform:translateY(8px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+@keyframes barFill {
+  from { width:0%; }
+  to { width:100%; }
+}
+
+.shell {
+  width:min(1200px, calc(100% - 32px));
+  margin:0 auto;
+  padding:18px 0 36px;
+  opacity:0;
+  transform:translateY(6px);
+  transition:opacity .45s ease, transform .45s ease;
+}
+
+.shell.ready {
+  opacity:1;
+  transform:translateY(0);
+}
+
+/* Topbar */
+.topbar {
+  position:sticky;
+  top:10px;
+  z-index:40;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:10px 16px;
+  border:1px solid var(--line-strong);
+  border-radius:16px;
+  background:var(--surface);
+  backdrop-filter:blur(12px);
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  background:none;
+  border:0;
+  padding:0;
+  color:var(--text);
+  text-align:right;
+  flex-shrink:0;
+}
+
+.brand-box {
+  width:42px;
+  height:42px;
+  border-radius:11px;
+  border:1px solid var(--line-strong);
+  background:var(--teal-soft);
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+
+.brand-box img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  padding:4px;
+}
+
+.brand-name {
+  font-size:1.15rem;
+  font-weight:900;
+  letter-spacing:1px;
+  line-height:1.15;
+  color:var(--text);
+}
+
+.brand-sub {
+  font-size:.74rem;
+  color:var(--teal);
+  font-weight:700;
+}
+
+.nav-wrap {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.nav {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+
+.nav-btn {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--muted);
+  padding:8px 13px;
+  border-radius:10px;
+  font-size:.88rem;
+  font-weight:700;
+  white-space:nowrap;
+  transition:background-color .18s ease, color .18s ease, border-color .18s ease;
+}
+
+.nav-btn:hover {
+  color:var(--teal);
+  background:var(--teal-soft);
+}
+
+.nav-btn.active {
+  color:var(--teal);
+  background:var(--teal-soft);
+  border-color:var(--line-strong);
+}
+
+.theme-toggle-btn {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid var(--line-strong);
+  background:var(--teal-soft);
+  color:var(--teal);
+  padding:7px 12px;
+  border-radius:10px;
+  font-size:.82rem;
+  font-weight:800;
+  white-space:nowrap;
+  transition:background-color .18s ease, color .18s ease, border-color .18s ease;
+}
+
+.theme-toggle-btn:hover {
+  background:var(--teal);
+  color:#ffffff;
+}
+
+.user-pill {
+  font-size:.78rem;
+  font-weight:700;
+  color:var(--teal);
+  background:var(--teal-soft);
+  border:1px solid var(--line-strong);
+  padding:5px 11px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+
+/* Hero */
+.hero {
+  margin:18px 0 14px;
+  padding:28px;
+  border:1px solid var(--line-strong);
+  border-radius:20px;
+  background:var(--surface);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  flex-wrap:wrap;
+}
+
+.hero-copy { max-width:720px; }
+
+.status-line {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:.8rem;
+  font-weight:700;
+  color:var(--teal);
+  background:var(--teal-soft);
+  border:1px solid var(--line);
+  padding:4px 12px;
+  border-radius:999px;
+  margin-bottom:10px;
+}
+
+.status-dot {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--teal);
+}
+
+.hero h1 {
+  margin:0 0 8px;
+  font-size:clamp(1.65rem, 3.6vw, 2.5rem);
+  font-weight:900;
+  line-height:1.25;
+  color:var(--text);
+}
+
+.hero h1 span {
+  color:var(--teal);
+}
+
+.hero p {
+  margin:0;
+  color:var(--muted);
+  font-size:.96rem;
+}
+
+.hero-actions {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+/* Buttons */
+.btn {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  border:1px solid transparent;
+  border-radius:11px;
+  padding:10px 16px;
+  min-height:44px;
+  font-size:.9rem;
+  font-weight:800;
+  white-space:nowrap;
+  transition:background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.btn-primary {
+  background:var(--accent);
+  color:#ffffff;
+}
+.btn-primary:hover { background:var(--accent-dark); }
+
+.btn-teal {
+  background:var(--teal);
+  color:#ffffff;
+}
+.btn-teal:hover { background:var(--teal-dark); }
+
+.btn-ghost {
+  background:var(--surface-2);
+  color:var(--text);
+  border-color:var(--line-strong);
+}
+.btn-ghost:hover {
+  border-color:var(--teal);
+  color:var(--teal);
+}
+
+.btn-danger-outline {
+  background:rgba(239,68,68,.10);
+  color:#ef4444;
+  border-color:rgba(239,68,68,.32);
+  padding:7px 12px;
+  min-height:36px;
+  font-size:.82rem;
+}
+.btn-danger-outline:hover {
+  background:rgba(239,68,68,.18);
+}
+
+.btn-sm {
+  padding:7px 12px;
+  min-height:36px;
+  font-size:.82rem;
+}
+
+.btn-block {
+  width:100%;
+}
+
+/* Main Grid */
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0, 1.65fr) minmax(300px, .85fr);
+  gap:16px;
+  align-items:start;
+}
+
+.panel {
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:var(--surface);
+  padding:20px;
+  margin-bottom:16px;
+  scroll-margin-top:86px;
+}
+
+.panel-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding-bottom:14px;
+  margin-bottom:16px;
+  border-bottom:1px solid var(--line);
+}
+
+.panel-title {
+  margin:0;
+  font-size:1.08rem;
+  font-weight:900;
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.panel-title .ico {
+  color:var(--teal);
+}
+
+.panel-sub {
+  font-size:.78rem;
+  color:var(--muted);
+  margin-top:2px;
+}
+
+.badge {
+  font-size:.75rem;
+  font-weight:800;
+  padding:4px 10px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+
+.badge-teal {
+  color:var(--teal);
+  background:var(--teal-soft);
+  border:1px solid var(--line-strong);
+}
+
+.badge-neutral {
+  color:var(--text);
+  background:var(--surface-2);
+  border:1px solid var(--line-strong);
+}
+
+.badge-red {
+  color:#ef4444;
+  background:rgba(239,68,68,.12);
+  border:1px solid rgba(239,68,68,.30);
+}
+
+/* Forms */
+.form-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+
+.field { margin-bottom:14px; }
+
+label {
+  display:block;
+  font-size:.86rem;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:6px;
+}
+
+input, select, textarea {
+  width:100%;
+  background:var(--input-bg);
+  color:var(--text);
+  border:1px solid var(--line-strong);
+  border-radius:11px;
+  padding:11px 13px;
+  min-height:46px;
+  outline:none;
+}
+
+input::placeholder, textarea::placeholder {
+  color:var(--placeholder);
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color:var(--teal);
+  box-shadow:0 0 0 3px var(--teal-soft);
+}
+
+textarea {
+  resize:vertical;
+  min-height:92px;
+}
+
+.input-group {
+  display:flex;
+  gap:8px;
+}
+
+.input-group input { flex:1; min-width:0; }
+
+.notice {
+  min-height:22px;
+  margin:10px 0 0;
+  font-size:.84rem;
+  font-weight:700;
+  color:var(--teal);
+}
+
+.notice.warn { color:var(--text); }
+
+/* Map Box */
+.map-toolbar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:12px;
+}
+
+.filter-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid var(--line);
+  background:var(--input-bg);
+  color:var(--muted);
+  padding:6px 12px;
+  border-radius:999px;
+  font-size:.8rem;
+  font-weight:700;
+}
+
+.filter-chip.active {
+  color:var(--teal);
+  background:var(--teal-soft);
+  border-color:var(--teal);
+}
+
+#nagda-map {
+  width:100%;
+  height:330px;
+  border-radius:12px;
+  border:1px solid var(--line-strong);
+  overflow:hidden;
+  background:var(--map-bg);
+  z-index:1;
+}
+
+/* Map Color Guide */
+.color-guide {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-top:10px;
+  padding:10px 13px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:var(--input-bg);
+  font-size:.8rem;
+  color:var(--text);
+}
+
+.color-guide-title {
+  color:var(--teal);
+  font-weight:800;
+}
+
+.color-item {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-weight:700;
+}
+
+.dot-swatch {
+  width:11px;
+  height:11px;
+  border-radius:50%;
+  display:inline-block;
+  border:1.5px solid #ffffff;
+  flex-shrink:0;
+}
+
+.map-legend {
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:8px;
+  margin-top:10px;
+}
+
+.legend-card {
+  border:1px solid var(--line);
+  background:var(--input-bg);
+  border-radius:10px;
+  padding:9px 11px;
+  font-size:.78rem;
+}
+
+.legend-card strong {
+  display:block;
+  color:var(--text);
+  font-size:.85rem;
+}
+
+.legend-card span {
+  color:var(--teal);
+  font-weight:700;
+}
+
+/* About Section */
+.about-lead {
+  color:var(--text);
+  font-size:.94rem;
+  margin:0 0 14px;
+}
+
+.about-grid {
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:10px;
+}
+
+.about-card {
+  border:1px solid var(--line);
+  background:var(--input-bg);
+  border-radius:12px;
+  padding:14px;
+}
+
+.about-card h3 {
+  margin:0 0 6px;
+  font-size:.94rem;
+  font-weight:800;
+  color:var(--teal);
+}
+
+.about-card p {
+  margin:0;
+  font-size:.82rem;
+  color:var(--muted);
+  line-height:1.65;
+}
+
+/* Cards */
+.card-item {
+  border:1px solid var(--line);
+  background:var(--input-bg);
+  border-radius:13px;
+  padding:15px;
+  margin-bottom:10px;
+}
+
+.card-top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+}
+
+.card-title {
+  font-weight:800;
+  font-size:.98rem;
+  color:var(--teal);
+}
+
+.card-line {
+  font-size:.88rem;
+  color:var(--text);
+  margin:4px 0;
+  overflow-wrap:anywhere;
+}
+
+.card-line strong { color:var(--muted); }
+
+.card-footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--line);
+  font-size:.78rem;
+  color:var(--muted);
+}
+
+.card-actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+/* Chat */
+.chat-stream {
+  max-height:390px;
+  overflow-y:auto;
+  margin-bottom:12px;
+  padding-left:2px;
+}
+
+.chat-text {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:.9rem;
+  color:var(--text);
+}
+
+/* Numbers */
+.numbers-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.number-card {
+  border:1px solid var(--line);
+  background:var(--input-bg);
+  border-radius:12px;
+  padding:14px;
+}
+
+.number-label {
+  font-size:.82rem;
+  color:var(--muted);
+}
+
+.number-val {
+  display:block;
+  font-size:1.45rem;
+  font-weight:900;
+  color:var(--teal);
+  text-decoration:none;
+  direction:ltr;
+  text-align:right;
+  margin-top:2px;
+}
+
+/* Sidebar Widgets */
+.stat-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:11px 0;
+  border-bottom:1px solid var(--line);
+  font-size:.88rem;
+}
+.stat-row:last-child { border-bottom:0; }
+.stat-row span { color:var(--muted); }
+.stat-row strong { font-size:1.1rem; font-weight:900; color:var(--teal); }
+
+.note-box {
+  border:1px solid var(--line-strong);
+  background:var(--teal-soft);
+  color:var(--text);
+  border-radius:12px;
+  padding:12px;
+  font-size:.82rem;
+}
+
+.guide-tabs {
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+
+.guide-tab {
+  border:1px solid var(--line);
+  background:var(--input-bg);
+  color:var(--muted);
+  border-radius:8px;
+  padding:5px 10px;
+  font-size:.76rem;
+  font-weight:700;
+}
+
+.guide-tab.active {
+  color:var(--teal);
+  border-color:var(--teal);
+  background:var(--teal-soft);
+}
+
+.guide-list {
+  margin:0;
+  padding-right:18px;
+  font-size:.82rem;
+  color:var(--text);
+}
+
+.guide-list li {
+  margin-bottom:6px;
+}
+
+.med-summary {
+  border:1px solid var(--line);
+  background:var(--input-bg);
+  border-radius:11px;
+  padding:11px;
+  font-size:.82rem;
+  color:var(--text);
+  margin-bottom:10px;
+}
+
+.med-summary div {
+  margin:3px 0;
+}
+
+.med-summary strong {
+  color:var(--teal);
+}
+
+.empty {
+  text-align:center;
+  padding:24px 12px;
+  color:var(--muted);
+  border:1px dashed var(--line-strong);
+  border-radius:12px;
+  font-size:.88rem;
+}
+
+.hidden { display:none !important; }
+
+/* Footer & Scroll Top */
+.footer {
+  margin-top:20px;
+  padding-top:16px;
+  border-top:1px solid var(--line-strong);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  color:var(--muted);
+  font-size:.78rem;
+}
+
+.scroll-top-btn {
+  position:fixed;
+  left:18px;
+  bottom:84px;
+  z-index:35;
+  width:42px;
+  height:42px;
+  border-radius:11px;
+  border:1px solid var(--line-strong);
+  background:var(--surface-2);
+  color:var(--teal);
+  display:grid;
+  place-items:center;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease;
+}
+
+.scroll-top-btn.visible {
+  opacity:1;
+  pointer-events:auto;
+}
+
+/* Mobile Bottom Nav */
+.bottom-nav {
+  display:none;
+}
+
+/* Toast */
+.toast {
+  position:fixed;
+  top:74px;
+  left:50%;
+  transform:translateX(-50%) translateY(-12px);
+  z-index:80;
+  background:var(--surface-2);
+  color:var(--text);
+  border:1px solid var(--teal);
+  border-radius:11px;
+  padding:9px 16px;
+  font-size:.84rem;
+  font-weight:700;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease, transform .2s ease;
+  max-width:calc(100% - 32px);
+  text-align:center;
+}
+
+.toast.show {
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+
+.ico {
+  width:17px;
+  height:17px;
+  stroke:currentColor;
+  stroke-width:2;
+  fill:none;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex-shrink:0;
+}
+
+@media (max-width:900px) {
+  .layout { grid-template-columns:1fr; }
+  .map-legend { grid-template-columns:1fr; }
+  .about-grid { grid-template-columns:1fr; }
+}
+
+@media (max-width:680px) {
+  .shell {
+    width:calc(100% - 20px);
+    padding-top:10px;
+  }
+
+  .topbar {
+    position:static;
+    padding:10px 12px;
+  }
+
+  .nav { display:none; }
+
+  .hero {
+    padding:20px 16px;
+    gap:16px;
+  }
+
+  .hero-actions {
+    width:100%;
+  }
+
+  .hero-actions .btn {
+    flex:1;
+  }
+
+  .form-grid, .numbers-grid {
+    grid-template-columns:1fr;
+  }
+
+  .input-group {
+    flex-direction:column;
+  }
+
+  .panel {
+    padding:16px;
+  }
+
+  #nagda-map {
+    height:260px;
+  }
+
+  .scroll-top-btn {
+    left:14px;
+    bottom:calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav {
+    display:grid;
+    grid-template-columns:repeat(6, 1fr);
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:50;
+    background:var(--bnav-bg);
+    backdrop-filter:blur(12px);
+    border-top:1px solid var(--line-strong);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bnav-btn {
+    background:transparent;
+    border:0;
+    color:var(--muted);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    padding:6px 2px;
+    border-radius:10px;
+    font-size:.66rem;
+    font-weight:700;
+    white-space:nowrap;
+  }
+
+  .bnav-btn.active {
+    color:var(--teal);
+    background:var(--teal-soft);
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  *, *::before, *::after {
+    animation-duration:.01ms !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- INTRO SPLASH -->
+<div class="intro-screen" id="intro-screen" aria-hidden="true">
+  <div class="intro-emblem">
+    <img src="logo.png" alt="NAGDA"
+      onerror="this.style.display='none';this.parentElement.innerHTML='<span style=&quot;font-weight:900;color:#14b8a6;font-size:36px&quot;>N</span>'">
+  </div>
+  <div class="intro-title">NAGDA</div>
+  <div class="intro-sub">منصة الاستجابة السريعة والتنسيق الميداني</div>
+  <div class="intro-bar"><div class="intro-bar-fill"></div></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<button type="button" class="scroll-top-btn" id="scroll-top-btn" onclick="scrollToTop()" aria-label="العودة إلى الأعلى">
+  <svg class="ico" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+</button>
+
+<main class="shell" id="app-shell">
+
+  <header class="topbar">
+    <button type="button" class="brand" onclick="jumpTo('sec-sos', 'sos')">
+      <span class="brand-box">
+        <img src="logo.png" alt="شعار NAGDA"
+          onerror="this.style.display='none';this.parentElement.innerHTML='<span style=&quot;font-weight:900;color:#14b8a6;font-size:20px&quot;>N</span>'">
+      </span>
+      <span>
+        <span class="brand-name">NAGDA</span>
+        <span class="brand-sub">منصة الاستجابة السريعة</span>
+      </span>
+    </button>
+
+    <div class="nav-wrap">
+      <nav class="nav" aria-label="التنقل الرئيسي">
+        <span class="user-pill hidden" id="active-user-pill"></span>
+        <button type="button" class="nav-btn active" id="top-sos" onclick="jumpTo('sec-sos', 'sos')">طلب نجدة</button>
+        <button type="button" class="nav-btn" id="top-map" onclick="jumpTo('sec-map', 'map')">الخريطة</button>
+        <button type="button" class="nav-btn" id="top-reports" onclick="jumpTo('sec-reports', 'reports')">البلاغات</button>
+        <button type="button" class="nav-btn" id="top-chat" onclick="jumpTo('sec-chat', 'chat')">الشات</button>
+        <button type="button" class="nav-btn" id="top-numbers" onclick="jumpTo('sec-numbers', 'numbers')">الطوارئ</button>
+        <button type="button" class="nav-btn" id="top-about" onclick="jumpTo('sec-about', 'about')">عن المنصة</button>
+        <button type="button" class="nav-btn" id="top-login" onclick="jumpTo('sec-login', 'login')">حسابي</button>
+      </nav>
+
+      <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="تبديل وضع الخلفية">
+        <svg class="ico" id="theme-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span id="theme-label">خلفية بيضاء</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="status-line">
+        <span class="status-dot"></span>
+        <span>متصل بقاعدة البيانات اللحظية · تنسيق ميداني</span>
+      </div>
+      <h1>تنسيق البلاغات وتحديد المواقع على <span>الخريطة</span></h1>
+      <p>
+        إرسال بلاغ فوري بإحداثيات الموقع، متابعة حالة الاستجابة لحظة بلحظة، واستعراض البلاغات المفتوحة على الخريطة. للحالات الحرجة اتصل بالطوارئ الرسمية فوراً.
+      </p>
+    </div>
+
+    <div class="hero-actions">
+      <button type="button" class="btn btn-primary" onclick="jumpTo('sec-sos', 'sos')">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>طلب نجدة</span>
+      </button>
+      <button type="button" class="btn btn-teal" onclick="jumpTo('sec-map', 'map')">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg>
+        <span>خريطة البلاغات</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div>
+
+      <!-- SOS FORM -->
+      <section class="panel" id="sec-sos">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+              <span>إرسال طلب نجدة</span>
+            </h2>
+            <div class="panel-sub">أدخل نوع الحالة ورقم التواصل والموقع لتنسيق الاستجابة</div>
+          </div>
+          <span class="badge badge-red">بلاغ فوري</span>
+        </div>
+
+        <form onsubmit="handleSosSubmit(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label for="sos-type">نوع المساعدة</label>
+              <select id="sos-type">
+                <option value="عطل سيارة على الطريق">عطل سيارة على الطريق</option>
+                <option value="نفاذ وقود أو بطارية">نفاذ وقود أو بطارية</option>
+                <option value="حادث أو تصادم">حادث أو تصادم</option>
+                <option value="حالة طبية أو مساعدة عاجلة">حالة طبية أو مساعدة عاجلة</option>
+                <option value="مساعدة عامة">مساعدة عامة</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="sos-phone">رقم التواصل</label>
+              <input type="tel" id="sos-phone" placeholder="مثال: 01012345678" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sos-location">الموقع أو أقرب علامة مميزة</label>
+            <div class="input-group">
+              <input type="text" id="sos-location" placeholder="اسم الشارع أو الطريق أو أقرب معلم" required>
+              <button type="button" class="btn btn-teal" onclick="fillCurrentLocation()">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                <span>تحديد موقعي</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sos-details">تفاصيل الحالة</label>
+            <textarea id="sos-details" placeholder="وصف مختصر للحالة وما يحتاجه صاحب البلاغ"></textarea>
+          </div>
+
+          <div class="input-group">
+            <button type="submit" class="btn btn-primary">نشر البلاغ</button>
+            <button type="button" class="btn btn-ghost" onclick="copyQuickSosText()">نسخ رسالة استغاثة</button>
+          </div>
+        </form>
+
+        <p class="notice" id="sos-feedback" aria-live="polite"></p>
+      </section>
+
+      <!-- INTERACTIVE MAP -->
+      <section class="panel" id="sec-map">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>الخريطة التفاعلية للبلاغات</span>
+            </h2>
+            <div class="panel-sub">مواقع البلاغات المفتوحة المسجلة بالإحداثيات ونقطة المرجع الحالية</div>
+          </div>
+          <button type="button" class="btn btn-teal btn-sm" onclick="centerMapOnUser()">تحديث موقعي</button>
+        </div>
+
+        <div class="map-toolbar" role="group" aria-label="تصفية طبقات الخريطة">
+          <button type="button" class="filter-chip active" data-layer="all" onclick="setMapLayer('all')">الكل</button>
+          <button type="button" class="filter-chip" data-layer="reports" onclick="setMapLayer('reports')">البلاغات المفتوحة</button>
+        </div>
+
+        <div id="nagda-map" aria-label="خريطة تفاعلية للبلاغات"></div>
+
+        <!-- MAP COLOR GUIDE -->
+        <div class="color-guide" aria-label="دليل ألوان الخريطة">
+          <span class="color-guide-title">دليل الألوان:</span>
+          <span class="color-item"><i class="dot-swatch" style="background:#14b8a6"></i> موقعك الحالي / نقطة المرجع</span>
+          <span class="color-item"><i class="dot-swatch" style="background:#ef4444"></i> بلاغ مفتوح بإحداثيات</span>
+        </div>
+
+        <div class="map-legend" id="map-nearest-summary">
+          <div class="legend-card">
+            <span>نقطة المرجع الحالية</span>
+            <strong id="map-anchor-label">غير محدد</strong>
+          </div>
+          <div class="legend-card">
+            <span>بلاغات مفتوحة على الخريطة</span>
+            <strong id="mapped-reports-count">0</strong>
+          </div>
+          <div class="legend-card">
+            <span>أقرب بلاغ مسجل</span>
+            <strong id="nearest-report-info">لا يوجد بلاغات بإحداثيات</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="panel" id="sec-reports">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <span>البلاغات المنشورة</span>
+            </h2>
+            <div class="panel-sub">متابعة الحالات وإدارتها لحظياً</div>
+          </div>
+          <span class="badge badge-teal" id="reports-count">0 بلاغ</span>
+        </div>
+
+        <div id="reports-list"></div>
+      </section>
+
+      <!-- CHAT -->
+      <section class="panel" id="sec-chat">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>الشات العام</span>
+            </h2>
+            <div class="panel-sub">تنسيق فوري بين المتطوعين والمستخدمين</div>
+          </div>
+          <span class="badge badge-teal">مباشر</span>
+        </div>
+
+        <div class="chat-stream" id="chat-messages"></div>
+
+        <form onsubmit="handleChatSend(event)">
+          <div class="input-group">
+            <input type="text" id="chat-input" placeholder="اكتب رسالة للتنسيق..." maxlength="500" required>
+            <button type="submit" class="btn btn-teal">إرسال</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- NUMBERS -->
+      <section class="panel" id="sec-numbers">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>أرقام الطوارئ</span>
+            </h2>
+            <div class="panel-sub">اتصال مباشر بالجهات الرسمية</div>
+          </div>
+          <span class="badge badge-teal">مصر</span>
+        </div>
+
+        <div class="numbers-grid">
+          <div class="number-card">
+            <div class="number-label">شرطة النجدة</div>
+            <a class="number-val" href="tel:122">122</a>
+          </div>
+          <div class="number-card">
+            <div class="number-label">الإسعاف</div>
+            <a class="number-val" href="tel:123">123</a>
+          </div>
+          <div class="number-card">
+            <div class="number-label">الحماية المدنية</div>
+            <a class="number-val" href="tel:180">180</a>
+          </div>
+          <div class="number-card">
+            <div class="number-label">إغاثة المرور والطرق</div>
+            <a class="number-val" href="tel:01221110000">01221110000</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT PLATFORM -->
+      <section class="panel" id="sec-about">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              <span>عن منصة NAGDA</span>
+            </h2>
+            <div class="panel-sub">منظومة رقمية لتسريع الاستجابة الميدانية وربط المحتاجين بالمساعدة</div>
+          </div>
+          <span class="badge badge-teal">حول المنصة</span>
+        </div>
+
+        <p class="about-lead">
+          <strong>NAGDA</strong> هي منصة استجابة سريعة وتنسيق مجتمعي صُممت لتقليل زمن الوصول للمساعدة في مواقف الطريق والحالات الطارئة اليومية، مع مزامنة لحظية للبلاغات والرسائل عبر قاعدة البيانات.
+        </p>
+
+        <div class="about-grid">
+          <div class="about-card">
+            <h3>تحديد الموقع الجغرافي</h3>
+            <p>استخراج إحداثيات GPS بدقة وحساب المسافة الفورية لأقرب بلاغ مسجل بالإحداثيات على الخريطة.</p>
+          </div>
+          <div class="about-card">
+            <h3>تنسيق لحظي وشفاف</h3>
+            <p>تحديث فوري لحالة البلاغ منذ لحظة النشر وحتى قبوله، مدعوماً بقناة تواصل مباشرة لتنسيق الوصول.</p>
+          </div>
+          <div class="about-card">
+            <h3>خصوصية وتحكم كامل</h3>
+            <p>إخفاء جزئي لبيانات التواصل لحماية خصوصية صاحب البلاغ، مع إمكانية التراجع عن البلاغ أو إدارة الرسائل المنشورة.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOGIN -->
+      <section class="panel" id="sec-login">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>حساب المستخدم</span>
+            </h2>
+            <div class="panel-sub">تحديد اسم العرض والصفة على هذا الجهاز</div>
+          </div>
+          <span class="badge badge-teal">NAGDA ID</span>
+        </div>
+
+        <form onsubmit="handleLogin(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label for="login-name">الاسم</label>
+              <input type="text" id="login-name" placeholder="اكتب اسم العرض" maxlength="40" required>
+            </div>
+            <div class="field">
+              <label for="login-role">الصفة</label>
+              <select id="login-role">
+                <option value="مستخدم">مستخدم</option>
+                <option value="متطوع">متطوع</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-teal">حفظ البيانات</button>
+        </form>
+
+        <p class="notice" id="login-feedback" aria-live="polite"></p>
+      </section>
+
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">ملخص البلاغات</h2>
+            <div class="panel-sub">إحصائيات المنصة الحية</div>
+          </div>
+          <span class="badge badge-teal">LIVE</span>
+        </div>
+
+        <div class="stat-row">
+          <span>إجمالي البلاغات</span>
+          <strong id="stat-reports">0</strong>
+        </div>
+        <div class="stat-row">
+          <span>بلاغات مفتوحة</span>
+          <strong id="stat-open">0</strong>
+        </div>
+        <div class="stat-row">
+          <span>بلاغات تم قبولها</span>
+          <strong id="stat-accepted">0</strong>
+        </div>
+      </section>
+
+      <!-- MEDICAL & EMERGENCY ID CARD -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">بطاقة الطوارئ الطبية</h2>
+            <div class="panel-sub">بيانات محفوظة على جهازك وقت الحاجة</div>
+          </div>
+          <span class="badge badge-teal">Medical ID</span>
+        </div>
+
+        <div class="med-summary" id="med-card-preview">
+          <div><strong>فصيلة الدم:</strong> <span id="med-blood-view">غير محددة</span></div>
+          <div><strong>رقم الطوارئ المقرب:</strong> <span id="med-ice-view">غير مسجل</span></div>
+          <div><strong>ملاحظات صحية:</strong> <span id="med-notes-view">لا يوجد</span></div>
+        </div>
+
+        <form onsubmit="saveMedicalCard(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label for="med-blood">فصيلة الدم</label>
+              <select id="med-blood">
+                <option value="غير محددة">غير محددة</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="med-ice">رقم شخص مقرب</label>
+              <input type="tel" id="med-ice" placeholder="010...">
+            </div>
+          </div>
+          <div class="field">
+            <label for="med-notes">حساسية أدوية أو ملاحظات</label>
+            <input type="text" id="med-notes" placeholder="مثال: حساسية بنسلين / سكري" maxlength="80">
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm btn-block">حفظ البطاقة الطبية</button>
+        </form>
+      </section>
+
+      <!-- QUICK FIELD GUIDE -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">بروتوكول التصرف السريع</h2>
+            <div class="panel-sub">خطوات تأمين الموقع لحين وصول الدعم</div>
+          </div>
+          <span class="badge badge-teal">إرشاد</span>
+        </div>
+
+        <div class="guide-tabs">
+          <button type="button" class="guide-tab active" data-guide="car" onclick="setFieldGuide('car')">عطل طريق</button>
+          <button type="button" class="guide-tab" data-guide="medical" onclick="setFieldGuide('medical')">حالة طبية</button>
+          <button type="button" class="guide-tab" data-guide="accident" onclick="setFieldGuide('accident')">تصادم</button>
+        </div>
+
+        <ul class="guide-list" id="field-guide-list"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">إرشادات السلامة</h2>
+            <div class="panel-sub">أولوية الاستجابة</div>
+          </div>
+          <span class="badge badge-neutral">تنبيه</span>
+        </div>
+
+        <div class="note-box">
+          منصة NAGDA مخصصة للتنسيق المجتمعي والمساعدة الميدانية السريعة. في الحوادث الجسيمة أو الحالات الطبية الحرجة اتصل بأرقام الطوارئ الرسمية مباشرة.
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="footer">
+    <span>NAGDA · نظام الاستجابة السريعة والتنسيق الميداني</span>
+    <span>تحديد الموقع عبر GPS يوفّر إحداثيات دقيقة على الخريطة</span>
+  </footer>
+
+</main>
+
+<nav class="bottom-nav" aria-label="تنقل الموبايل">
+  <button type="button" class="bnav-btn active" id="bot-sos" onclick="jumpTo('sec-sos', 'sos')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <span>طلب نجدة</span>
+  </button>
+  <button type="button" class="bnav-btn" id="bot-map" onclick="jumpTo('sec-map', 'map')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <span>الخريطة</span>
+  </button>
+  <button type="button" class="bnav-btn" id="bot-reports" onclick="jumpTo('sec-reports', 'reports')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>البلاغات</span>
+  </button>
+  <button type="button" class="bnav-btn" id="bot-chat" onclick="jumpTo('sec-chat', 'chat')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>الشات</span>
+  </button>
+  <button type="button" class="bnav-btn" id="bot-about" onclick="jumpTo('sec-about', 'about')">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span>عن المنصة</span>
+  </button>
+  <button type="button" class="bnav-btn" id="bot-login" onclick="jumpTo('sec-login', 'login')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>حسابي</span>
+  </button>
+</nav>
+
+<script>
+const FIREBASE_DB_URL = "https://nagda-system-default-rtdb.europe-west1.firebasedatabase.app";
+
+const STORAGE_KEYS = {
+  reports: "nagda_promax_reports_v3",
+  chat: "nagda_promax_chat_v3",
+  user: "nagda_promax_user_v3",
+  deviceId: "nagda_promax_device_id_v3",
+  medCard: "nagda_promax_med_v3",
+  anchor: "nagda_promax_anchor_v3",
+  theme: "nagda_promax_theme_v1"
+};
+
+function finishIntro() {
+  const intro = document.getElementById("intro-screen");
+  const shell = document.getElementById("app-shell");
+  if (intro) intro.classList.add("hide");
+  if (shell) shell.classList.add("ready");
+  if (mapInstance) {
+    setTimeout(() => mapInstance.invalidateSize(), 200);
+  }
+}
+
+window.addEventListener("load", () => {
+  setTimeout(finishIntro, 1050);
+});
+
+function getDeviceId() {
+  try {
+    let id = localStorage.getItem(STORAGE_KEYS.deviceId);
+    if (!id) {
+      id = "dev-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem(STORAGE_KEYS.deviceId, id);
+    }
+    return id;
+  } catch {
+    return "dev-session";
+  }
+}
+
+const DEVICE_ID = getDeviceId();
+
+function loadLocal(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveLocal(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+let reports = loadLocal(STORAGE_KEYS.reports, []);
+let chatMessages = loadLocal(STORAGE_KEYS.chat, []);
+let currentUser = loadLocal(STORAGE_KEYS.user, null);
+let medCard = loadLocal(STORAGE_KEYS.medCard, { blood: "\u063a\u064a\u0631 \u0645\u062d\u062f\u062f\u0629", ice: "", notes: "" });
+let anchorCoords = loadLocal(STORAGE_KEYS.anchor, null);
+let currentTheme = loadLocal(STORAGE_KEYS.theme, "dark");
+let refreshInProgress = false;
+let activeMapLayer = "all";
+let mapInstance = null;
+let mapMarkersLayer = null;
+let mapBaseTile = null;
+let mapRefTile = null;
+
+const DEFAULT_VIEW = { lat: 30.0131, lng: 31.2089 };
+
+const FIELD_GUIDES = {
+  car: [
+    "\u0634\u063a\u0651\u0644 \u0623\u0636\u0648\u0627\u0621 \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631 \u0641\u0648\u0631\u0627\u064b \u0648\u0627\u0631\u0643\u0646 \u0623\u0642\u0635\u0649 \u064a\u0645\u064a\u0646 \u0627\u0644\u0637\u0631\u064a\u0642.",
+    "\u0636\u0639 \u0645\u062b\u0644\u062b \u0627\u0644\u062a\u062d\u0630\u064a\u0631 \u0639\u0644\u0649 \u0628\u0639\u062f 30 \u0645\u062a\u0631\u0627\u064b \u062e\u0644\u0641 \u0627\u0644\u0633\u064a\u0627\u0631\u0629.",
+    "\u0627\u0646\u062a\u0638\u0631 \u062e\u0644\u0641 \u0627\u0644\u062d\u0627\u062c\u0632 \u0627\u0644\u062c\u0627\u0646\u0628\u064a \u0628\u0639\u064a\u062f\u0627\u064b \u0639\u0646 \u062d\u0627\u0631\u0629 \u0627\u0644\u0633\u064a\u0631."
+  ],
+  medical: [
+    "\u0627\u062a\u0635\u0644 \u0628\u0627\u0644\u0625\u0633\u0639\u0627\u0641 (123) \u0648\u062d\u062f\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0648\u062d\u0627\u0644\u0629 \u0627\u0644\u0648\u0639\u064a \u0648\u0627\u0644\u062a\u0646\u0641\u0633.",
+    "\u0644\u0627 \u062a\u062d\u0631\u0651\u0643 \u0627\u0644\u0645\u0635\u0627\u0628 \u0625\u0630\u0627 \u0643\u0627\u0646 \u0647\u0646\u0627\u0643 \u0627\u0634\u062a\u0628\u0627\u0647 \u0625\u0635\u0627\u0628\u0629 \u0641\u064a \u0627\u0644\u0639\u0645\u0648\u062f \u0627\u0644\u0641\u0642\u0631\u064a.",
+    "\u0641\u0643\u0651 \u0627\u0644\u0645\u0644\u0627\u0628\u0633 \u0627\u0644\u0636\u064a\u0642\u0629 \u062d\u0648\u0644 \u0627\u0644\u0631\u0642\u0628\u0629 \u0648\u0627\u0641\u062a\u062d \u0645\u062c\u0631\u0649 \u0627\u0644\u0647\u0648\u0627\u0621."
+  ],
+  accident: [
+    "\u0623\u0637\u0641\u0626 \u0645\u062d\u0631\u0643 \u0627\u0644\u0633\u064a\u0627\u0631\u0629 \u0641\u0648\u0631\u0627\u064b \u0644\u0645\u0646\u0639 \u0627\u0634\u062a\u0639\u0627\u0644 \u0627\u0644\u0648\u0642\u0648\u062f \u0627\u0644\u0645\u062a\u0633\u0631\u0628.",
+    "\u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0646\u062c\u062f\u0629 (122) \u0648\u0627\u0644\u0625\u0633\u0639\u0627\u0641 (123) \u0642\u0628\u0644 \u0623\u064a \u0625\u062c\u0631\u0627\u0621 \u0622\u062e\u0631.",
+    "\u0627\u062d\u0641\u0638 \u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u0627\u0644\u0645\u0648\u0642\u0639 \u0648\u0623\u0631\u0633\u0644\u0647\u0627 \u0644\u0644\u0645\u062a\u0637\u0648\u0639 \u0623\u0648 \u0627\u0644\u0637\u0648\u0627\u0631\u0626."
+  ]
+};
+
+function applyMapTiles() {
+  if (!mapInstance) return;
+  if (mapBaseTile) mapInstance.removeLayer(mapBaseTile);
+  if (mapRefTile) mapInstance.removeLayer(mapRefTile);
+
+  const isLight = currentTheme === "light";
+  const baseUrl = isLight
+    ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+    : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+
+  const refUrl = isLight
+    ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+    : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+
+  mapBaseTile = L.tileLayer(baseUrl, { attribution: "&copy; Esri", maxZoom: 18 }).addTo(mapInstance);
+  mapRefTile = L.tileLayer(refUrl, { maxZoom: 18 }).addTo(mapInstance);
+
+  if (mapMarkersLayer) {
+    mapMarkersLayer.bringToFront();
+  }
+}
+
+function applyTheme(theme) {
+  currentTheme = theme === "light" ? "light" : "dark";
+  const isLight = currentTheme === "light";
+  document.body.classList.toggle("light-theme", isLight);
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute("content", isLight ? "#ffffff" : "#07090b");
+
+  const label = document.getElementById("theme-label");
+  const icon = document.getElementById("theme-icon");
+  if (label) {
+    label.textContent = isLight ? "\u062e\u0644\u0641\u064a\u0629 \u062f\u0627\u0643\u0646\u0629" : "\u062e\u0644\u0641\u064a\u0629 \u0628\u064a\u0636\u0627\u0621";
+  }
+  if (icon) {
+    icon.innerHTML = isLight
+      ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+      : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  }
+
+  applyMapTiles();
+}
+
+function toggleTheme() {
+  const next = currentTheme === "light" ? "dark" : "light";
+  saveLocal(STORAGE_KEYS.theme, next);
+  applyTheme(next);
+  showToast(next === "light" ? "\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062e\u0644\u0641\u064a\u0629 \u0627\u0644\u0628\u064a\u0636\u0627\u0621" : "\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062e\u0644\u0641\u064a\u0629 \u0627\u0644\u062f\u0627\u0643\u0646\u0629");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function dbUrl(path) {
+  return FIREBASE_DB_URL.replace(/\/$/, "") + "/" + path + ".json";
+}
+
+async function writeCloudItem(collection, item) {
+  try {
+    const res = await fetch(dbUrl(collection + "/" + encodeURIComponent(item.id)), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(item)
+    });
+    return res.ok;
+  } catch (err) {
+    console.error("Firebase write error:", err);
+    return false;
+  }
+}
+
+async function deleteCloudItem(collection, id) {
+  try {
+    const res = await fetch(dbUrl(collection + "/" + encodeURIComponent(id)), {
+      method: "DELETE"
+    });
+    return res.ok;
+  } catch (err) {
+    console.error("Firebase delete error:", err);
+    return false;
+  }
+}
+
+async function fetchCloudList(collection) {
+  try {
+    const res = await fetch(dbUrl(collection));
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data) return [];
+    return (Array.isArray(data) ? data : Object.values(data)).filter(Boolean);
+  } catch (err) {
+    console.error("Firebase read error:", err);
+    return null;
+  }
+}
+
+async function refreshSharedData() {
+  if (refreshInProgress) return;
+  refreshInProgress = true;
+  try {
+    const [cloudReports, cloudChat] = await Promise.all([
+      fetchCloudList("reports"),
+      fetchCloudList("chat")
+    ]);
+
+    if (Array.isArray(cloudReports)) {
+      reports = cloudReports.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      saveLocal(STORAGE_KEYS.reports, reports);
+      renderReports();
+      renderMapMarkers();
+    }
+
+    if (Array.isArray(cloudChat)) {
+      chatMessages = cloudChat.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-150);
+      saveLocal(STORAGE_KEYS.chat, chatMessages);
+      renderChat();
+    }
+  } finally {
+    refreshInProgress = false;
+  }
+}
+
+function formatTime() {
+  return new Date().toLocaleString("ar-EG", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function maskPhone(phone) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length < 6) return "\u0645\u062e\u0641\u064a \u062d\u062a\u0649 \u0627\u0644\u0642\u0628\u0648\u0644";
+  return digits.slice(0, 3) + "****" + digits.slice(-3);
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getOpenGeoReports() {
+  return reports.filter(
+    r => r.status !== "\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644" && r.coords && typeof r.coords.lat === "number" && typeof r.coords.lng === "number"
+  );
+}
+
+function updateMapSummary(geoReports) {
+  document.getElementById("map-anchor-label").textContent =
+    anchorCoords ? `${anchorCoords.lat.toFixed(4)}, ${anchorCoords.lng.toFixed(4)}` : "\u063a\u064a\u0631 \u0645\u062d\u062f\u062f (\u0627\u0636\u063a\u0637 \u062a\u062d\u062f\u064a\u062b \u0645\u0648\u0642\u0639\u064a)";
+  document.getElementById("mapped-reports-count").textContent = String(geoReports.length);
+
+  if (!geoReports.length) {
+    document.getElementById("nearest-report-info").textContent = "\u0644\u0627 \u064a\u0648\u062c\u062f \u0628\u0644\u0627\u063a\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629 \u0628\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a";
+    return;
+  }
+
+  if (!anchorCoords) {
+    document.getElementById("nearest-report-info").textContent = `${geoReports.length} \u0628\u0644\u0627\u063a \u0645\u0633\u062c\u0644 (\u062d\u062f\u062f \u0645\u0648\u0642\u0639\u0643 \u0644\u062d\u0633\u0627\u0628 \u0627\u0644\u0645\u0633\u0627\u0641\u0629)`;
+    return;
+  }
+
+  const nearest = geoReports
+    .map(r => ({ ...r, distKm: haversineKm(anchorCoords.lat, anchorCoords.lng, r.coords.lat, r.coords.lng) }))
+    .sort((a, b) => a.distKm - b.distKm)[0];
+
+  document.getElementById("nearest-report-info").textContent =
+    `${nearest.title} (${nearest.distKm.toFixed(1)} \u0643\u0645)`;
+}
+
+function initMap() {
+  if (typeof L === "undefined" || mapInstance) return;
+  const startLat = anchorCoords ? anchorCoords.lat : DEFAULT_VIEW.lat;
+  const startLng = anchorCoords ? anchorCoords.lng : DEFAULT_VIEW.lng;
+  mapInstance = L.map("nagda-map", { zoomControl: true }).setView([startLat, startLng], 13);
+
+  mapMarkersLayer = L.layerGroup().addTo(mapInstance);
+  applyMapTiles();
+  renderMapMarkers();
+}
+
+function setMapLayer(layer) {
+  activeMapLayer = layer;
+  document.querySelectorAll(".filter-chip").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.layer === layer);
+  });
+  renderMapMarkers();
+}
+
+function renderMapMarkers() {
+  const geoReports = getOpenGeoReports();
+  updateMapSummary(geoReports);
+  if (!mapInstance || !mapMarkersLayer) return;
+  mapMarkersLayer.clearLayers();
+
+  if (anchorCoords) {
+    L.circleMarker([anchorCoords.lat, anchorCoords.lng], {
+      radius: 8,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: "#14b8a6",
+      fillOpacity: 1
+    }).bindPopup(`<strong>\u0645\u0648\u0642\u0639\u0643 \u0627\u0644\u062d\u0627\u0644\u064a:</strong> ${anchorCoords.lat.toFixed(4)}, ${anchorCoords.lng.toFixed(4)}`).addTo(mapMarkersLayer);
+  }
+
+  if (activeMapLayer === "all" || activeMapLayer === "reports") {
+    geoReports.forEach(r => {
+      L.circleMarker([r.coords.lat, r.coords.lng], {
+        radius: 8,
+        color: "#ffffff",
+        weight: 1.5,
+        fillColor: "#ef4444",
+        fillOpacity: .95
+      })
+        .bindPopup(`<strong>${escapeHTML(r.title)}</strong><br>${escapeHTML(r.location)}`)
+        .addTo(mapMarkersLayer);
+    });
+  }
+}
+
+function centerMapOnUser() {
+  if (!navigator.geolocation) {
+    showToast("\u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0644\u0627 \u064a\u062f\u0639\u0645 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      anchorCoords = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude
+      };
+      saveLocal(STORAGE_KEYS.anchor, anchorCoords);
+      if (mapInstance) mapInstance.setView([anchorCoords.lat, anchorCoords.lng], 14);
+      renderMapMarkers();
+      showToast("\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0645\u0648\u0642\u0639\u0643 \u0627\u0644\u062d\u0627\u0644\u064a \u0639\u0644\u0649 \u0627\u0644\u062e\u0631\u064a\u0637\u0629");
+    },
+    () => showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u0648\u0635\u0648\u0644 \u0644\u0644\u0645\u0648\u0642\u0639\u061b \u062a\u0623\u0643\u062f \u0645\u0646 \u0645\u0646\u062d \u0625\u0630\u0646 \u0627\u0644\u0645\u0648\u0642\u0639"),
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function setActiveNav(key) {
+  const keys = ["sos", "map", "reports", "chat", "numbers", "about", "login"];
+  keys.forEach(k => {
+    const top = document.getElementById("top-" + k);
+    if (top) top.classList.toggle("active", k === key);
+    const bot = document.getElementById("bot-" + k);
+    if (bot) bot.classList.toggle("active", k === key);
+  });
+}
+
+function jumpTo(sectionId, navKey) {
+  setActiveNav(navKey);
+  const el = document.getElementById(sectionId);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (sectionId === "sec-map" && mapInstance) {
+    setTimeout(() => mapInstance.invalidateSize(), 250);
+  }
+  if (sectionId === "sec-reports" || sectionId === "sec-chat") {
+    refreshSharedData();
+  }
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function updateUserUI() {
+  const pill = document.getElementById("active-user-pill");
+  if (currentUser && currentUser.name) {
+    pill.textContent = `${currentUser.name} \u00b7 ${currentUser.role}`;
+    pill.classList.remove("hidden");
+    document.getElementById("login-name").value = currentUser.name;
+    document.getElementById("login-role").value = currentUser.role;
+  } else {
+    pill.classList.add("hidden");
+  }
+}
+
+function renderMedCard() {
+  document.getElementById("med-blood-view").textContent = medCard.blood || "\u063a\u064a\u0631 \u0645\u062d\u062f\u062f\u0629";
+  document.getElementById("med-ice-view").textContent = medCard.ice || "\u063a\u064a\u0631 \u0645\u0633\u062c\u0644";
+  document.getElementById("med-notes-view").textContent = medCard.notes || "\u0644\u0627 \u064a\u0648\u062c\u062f";
+
+  document.getElementById("med-blood").value = medCard.blood || "\u063a\u064a\u0631 \u0645\u062d\u062f\u062f\u0629";
+  document.getElementById("med-ice").value = medCard.ice || "";
+  document.getElementById("med-notes").value = medCard.notes || "";
+}
+
+function saveMedicalCard(event) {
+  event.preventDefault();
+  medCard = {
+    blood: document.getElementById("med-blood").value,
+    ice: document.getElementById("med-ice").value.trim(),
+    notes: document.getElementById("med-notes").value.trim()
+  };
+  saveLocal(STORAGE_KEYS.medCard, medCard);
+  renderMedCard();
+  showToast("\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0628\u0637\u0627\u0642\u0629 \u0627\u0644\u0637\u0628\u064a\u0629 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632");
+}
+
+function setFieldGuide(key) {
+  document.querySelectorAll(".guide-tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.guide === key);
+  });
+  const list = document.getElementById("field-guide-list");
+  const items = FIELD_GUIDES[key] || FIELD_GUIDES.car;
+  list.innerHTML = items.map(text => `<li>${escapeHTML(text)}</li>`).join("");
+}
+
+function copyQuickSosText() {
+  const type = document.getElementById("sos-type").value;
+  const loc = document.getElementById("sos-location").value.trim() ||
+    (anchorCoords ? `${anchorCoords.lat.toFixed(5)}, ${anchorCoords.lng.toFixed(5)}` : "\u063a\u064a\u0631 \u0645\u062d\u062f\u062f");
+  const phone = document.getElementById("sos-phone").value.trim();
+  const msg = `\u0637\u0644\u0628 \u0645\u0633\u0627\u0639\u062f\u0629 \u0639\u0627\u062c\u0644\u0629 (NAGDA)\n\u0627\u0644\u062d\u0627\u0644\u0629: ${type}\n\u0627\u0644\u0645\u0648\u0642\u0639: ${loc}` + (phone ? `\n\u0627\u0644\u062a\u0648\u0627\u0635\u0644: ${phone}` : "");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg)
+      .then(() => showToast("\u062a\u0645 \u0646\u0633\u062e \u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u0627\u0633\u062a\u063a\u0627\u062b\u0629 \u0644\u0644\u062d\u0627\u0641\u0638\u0629"))
+      .catch(() => showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u0646\u0633\u062e \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a"));
+  } else {
+    showToast("\u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0644\u0627 \u064a\u062f\u0639\u0645 \u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0645\u0628\u0627\u0634\u0631");
+  }
+}
+
+function updateStats() {
+  document.getElementById("stat-reports").textContent = reports.length;
+  document.getElementById("stat-open").textContent = reports.filter(r => r.status !== "\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644").length;
+  document.getElementById("stat-accepted").textContent = reports.filter(r => r.status === "\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644").length;
+}
+
+function renderReports() {
+  const container = document.getElementById("reports-list");
+  document.getElementById("reports-count").textContent = `${reports.length} \u0628\u0644\u0627\u063a`;
+  updateStats();
+
+  if (!reports.length) {
+    container.innerHTML = '<div class="empty">\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u0644\u0627\u063a\u0627\u062a \u0645\u0646\u0634\u0648\u0631\u0629 \u062d\u0627\u0644\u064a\u0627\u064b.</div>';
+    return;
+  }
+
+  container.innerHTML = reports.map(r => {
+    const isAccepted = r.status === "\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644";
+    const isOwner = Boolean(r.ownerDeviceId && r.ownerDeviceId === DEVICE_ID);
+    const isAssignedVolunteer = Boolean(
+      isAccepted && currentUser && currentUser.role === "\u0645\u062a\u0637\u0648\u0639" && r.volunteerName === currentUser.name
+    );
+
+    const canSeeFullPhone = !isAccepted || isOwner || isAssignedVolunteer;
+    const phoneDisplay = canSeeFullPhone
+      ? `<a href="tel:${escapeHTML(r.phone)}">${escapeHTML(r.phone)}</a>`
+      : `<span>${escapeHTML(maskPhone(r.phone))}</span>`;
+
+    const statusBadge = isAccepted
+      ? '<span class="badge badge-teal">\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644</span>'
+      : '<span class="badge badge-neutral">\u0645\u0641\u062a\u0648\u062d</span>';
+
+    const volunteerAction = isAccepted
+      ? `<span class="badge badge-teal">\u0627\u0644\u0645\u062a\u0637\u0648\u0639: ${escapeHTML(r.volunteerName || "\u0645\u062a\u0637\u0648\u0639")}</span>`
+      : `<button type="button" class="btn btn-teal btn-sm" data-accept="${escapeHTML(r.id)}">\u0642\u0628\u0648\u0644 \u0627\u0644\u0628\u0644\u0627\u063a</button>`;
+
+    const withdrawBtn = isOwner && !isAccepted
+      ? `<button type="button" class="btn btn-danger-outline" data-withdraw="${escapeHTML(r.id)}">\u062a\u0631\u0627\u062c\u0639 \u0639\u0646 \u0627\u0644\u0628\u0644\u0627\u063a</button>`
+      : "";
+
+    return `
+      <article class="card-item">
+        <div class="card-top">
+          <span class="card-title">${escapeHTML(r.title)}</span>
+          ${statusBadge}
+        </div>
+        <div class="card-line"><strong>\u0631\u0642\u0645 \u0627\u0644\u062a\u0648\u0627\u0635\u0644:</strong> ${phoneDisplay}</div>
+        <div class="card-line"><strong>\u0627\u0644\u0645\u0648\u0642\u0639:</strong> ${escapeHTML(r.location)}</div>
+        <div class="card-line">${escapeHTML(r.details)}</div>
+        <div class="card-footer">
+          <span>${escapeHTML(r.time || "")}</span>
+          <div class="card-actions">
+            ${volunteerAction}
+            ${withdrawBtn}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  container.onclick = async event => {
+    const acceptBtn = event.target.closest("[data-accept]");
+    if (acceptBtn) {
+      await acceptReport(acceptBtn.dataset.accept);
+      return;
+    }
+    const withdrawBtn = event.target.closest("[data-withdraw]");
+    if (withdrawBtn) {
+      await withdrawReport(withdrawBtn.dataset.withdraw);
+    }
+  };
+}
+
+async function acceptReport(id) {
+  if (!currentUser || currentUser.role !== "\u0645\u062a\u0637\u0648\u0639") {
+    showToast("\u0627\u062e\u062a\u0631 \u0635\u0641\u0629 \u0645\u062a\u0637\u0648\u0639 \u0645\u0646 \u0642\u0633\u0645 \u062d\u0633\u0627\u0628\u064a \u0623\u0648\u0644\u0627\u064b");
+    jumpTo("sec-login", "login");
+    return;
+  }
+
+  const report = reports.find(r => r.id === id);
+  if (!report || report.status === "\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644") return;
+
+  const updated = {
+    ...report,
+    status: "\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644",
+    volunteerName: currentUser.name
+  };
+
+  reports = reports.map(r => (r.id === id ? updated : r));
+  saveLocal(STORAGE_KEYS.reports, reports);
+  renderReports();
+  renderMapMarkers();
+
+  const ok = await writeCloudItem("reports", updated);
+  showToast(ok ? "\u062a\u0645 \u0642\u0628\u0648\u0644 \u0627\u0644\u0628\u0644\u0627\u063a \u0648\u0645\u0632\u0627\u0645\u0646\u062a\u0647" : "\u062a\u0645 \u0627\u0644\u062a\u062d\u062f\u064a\u062b \u0645\u062d\u0644\u064a\u0627\u064b\u061b \u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
+}
+
+async function withdrawReport(id) {
+  const report = reports.find(r => r.id === id);
+  if (!report || report.ownerDeviceId !== DEVICE_ID || report.status === "\u062a\u0645 \u0627\u0644\u0642\u0628\u0648\u0644") return;
+
+  reports = reports.filter(r => r.id !== id);
+  saveLocal(STORAGE_KEYS.reports, reports);
+  renderReports();
+  renderMapMarkers();
+
+  const ok = await deleteCloudItem("reports", id);
+  showToast(ok ? "\u062a\u0645 \u0627\u0644\u062a\u0631\u0627\u062c\u0639 \u0639\u0646 \u0627\u0644\u0628\u0644\u0627\u063a \u0648\u062d\u0630\u0641\u0647" : "\u062a\u0645 \u0627\u0644\u062d\u0630\u0641 \u0645\u062d\u0644\u064a\u0627\u064b\u061b \u062a\u062d\u0642\u0642 \u0645\u0646 \u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a");
+}
+
+function renderChat() {
+  const box = document.getElementById("chat-messages");
+  if (!chatMessages.length) {
+    box.innerHTML = '<div class="empty">\u0644\u0627 \u062a\u0648\u062c\u062f \u0631\u0633\u0627\u0626\u0644 \u0641\u064a \u0627\u0644\u0634\u0627\u062a \u062d\u062a\u0649 \u0627\u0644\u0622\u0646.</div>';
+    return;
+  }
+
+  box.innerHTML = chatMessages.map(m => {
+    const isMine = Boolean(m.senderDeviceId && m.senderDeviceId === DEVICE_ID);
+    const deleteBtn = isMine
+      ? `<button type="button" class="btn btn-danger-outline" data-delete-msg="${escapeHTML(m.id)}">\u062d\u0630\u0641</button>`
+      : "";
+
+    return `
+      <article class="card-item">
+        <div class="card-top">
+          <strong>${escapeHTML(m.sender)}</strong>
+          <div class="card-actions">
+            <span style="font-size:.76rem;color:var(--muted)">${escapeHTML(m.time || "")}</span>
+            ${deleteBtn}
+          </div>
+        </div>
+        <div class="chat-text">${escapeHTML(m.text)}</div>
+      </article>
+    `;
+  }).join("");
+
+  box.scrollTop = box.scrollHeight;
+
+  box.onclick = async event => {
+    const delBtn = event.target.closest("[data-delete-msg]");
+    if (!delBtn) return;
+    await deleteChatMessage(delBtn.dataset.deleteMsg);
+  };
+}
+
+async function deleteChatMessage(id) {
+  const msg = chatMessages.find(m => m.id === id);
+  if (!msg || msg.senderDeviceId !== DEVICE_ID) return;
+
+  chatMessages = chatMessages.filter(m => m.id !== id);
+  saveLocal(STORAGE_KEYS.chat, chatMessages);
+  renderChat();
+
+  const ok = await deleteCloudItem("chat", id);
+  showToast(ok ? "\u062a\u0645 \u062d\u0630\u0641 \u0627\u0644\u0631\u0633\u0627\u0644\u0629" : "\u062a\u0645 \u0627\u0644\u062d\u0630\u0641 \u0645\u062d\u0644\u064a\u0627\u064b\u061b \u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
+}
+
+function fillCurrentLocation() {
+  const input = document.getElementById("sos-location");
+  if (!navigator.geolocation) {
+    showToast("\u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0644\u0627 \u064a\u062f\u0639\u0645 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639\u061b \u0623\u062f\u062e\u0644 \u0627\u0644\u0645\u0648\u0642\u0639 \u064a\u062f\u0648\u064a\u0627\u064b");
+    return;
+  }
+
+  input.value = "\u062c\u0627\u0631\u064d \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639...";
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lat = Number(pos.coords.latitude.toFixed(5));
+      const lng = Number(pos.coords.longitude.toFixed(5));
+      input.value = `\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a GPS: ${lat}, ${lng}`;
+      anchorCoords = { lat, lng };
+      saveLocal(STORAGE_KEYS.anchor, anchorCoords);
+      if (mapInstance) mapInstance.setView([lat, lng], 14);
+      renderMapMarkers();
+      showToast("\u062a\u0645 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639 \u0648\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u062e\u0631\u064a\u0637\u0629");
+    },
+    () => {
+      input.value = "";
+      showToast("\u062a\u0639\u0630\u0631 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639\u061b \u0627\u0643\u062a\u0628 \u0623\u0642\u0631\u0628 \u0639\u0644\u0627\u0645\u0629 \u064a\u062f\u0648\u064a\u0627\u064b");
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+  );
+}
+
+function parseCoordsFromText(text) {
+  const match = String(text || "").match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  if (!match) return null;
+  const lat = parseFloat(match[1]);
+  const lng = parseFloat(match[2]);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  return { lat, lng };
+}
+
+async function handleSosSubmit(event) {
+  event.preventDefault();
+  const phone = document.getElementById("sos-phone").value.trim();
+  const location = document.getElementById("sos-location").value.trim();
+  if (!phone || !location) return;
+
+  const now = Date.now();
+  const parsedCoords = parseCoordsFromText(location);
+
+  const report = {
+    id: "rep-" + now + "-" + Math.random().toString(36).slice(2, 7),
+    ownerDeviceId: DEVICE_ID,
+    createdAt: now,
+    title: document.getElementById("sos-type").value,
+    phone,
+    location,
+    coords: parsedCoords,
+    details: document.getElementById("sos-details").value.trim() || "\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0641\u0627\u0635\u064a\u0644 \u0625\u0636\u0627\u0641\u064a\u0629.",
+    status: "\u0645\u0641\u062a\u0648\u062d",
+    volunteerName: "",
+    time: formatTime()
+  };
+
+  reports.unshift(report);
+  saveLocal(STORAGE_KEYS.reports, reports);
+  renderReports();
+  renderMapMarkers();
+
+  const feedback = document.getElementById("sos-feedback");
+  feedback.className = "notice";
+  feedback.textContent = "\u062c\u0627\u0631\u064d \u0646\u0634\u0631 \u0627\u0644\u0628\u0644\u0627\u063a...";
+
+  const synced = await writeCloudItem("reports", report);
+  if (synced) {
+    feedback.textContent = "\u062a\u0645 \u0646\u0634\u0631 \u0627\u0644\u0628\u0644\u0627\u063a \u0648\u0645\u0632\u0627\u0645\u0646\u062a\u0647 \u0645\u0639 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.";
+    event.target.reset();
+    showToast("\u062a\u0645 \u0646\u0634\u0631 \u0627\u0644\u0628\u0644\u0627\u063a \u0628\u0646\u062c\u0627\u062d");
+  } else {
+    feedback.className = "notice warn";
+    feedback.textContent = "\u062d\u064f\u0641\u0638 \u0627\u0644\u0628\u0644\u0627\u063a \u0645\u062d\u0644\u064a\u0627\u064b\u061b \u062a\u0639\u0630\u0631\u062a \u0627\u0644\u0645\u0632\u0627\u0645\u0646\u0629 \u0645\u0639 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.";
+  }
+}
+
+async function handleChatSend(event) {
+  event.preventDefault();
+  const input = document.getElementById("chat-input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const message = {
+    id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+    senderDeviceId: DEVICE_ID,
+    createdAt: Date.now(),
+    sender: currentUser?.name || "\u0645\u0633\u062a\u062e\u062f\u0645",
+    text,
+    time: formatTime()
+  };
+
+  chatMessages.push(message);
+  chatMessages = chatMessages.slice(-150);
+  saveLocal(STORAGE_KEYS.chat, chatMessages);
+  renderChat();
+  input.value = "";
+
+  const ok = await writeCloudItem("chat", message);
+  if (!ok) showToast("\u062a\u0639\u0630\u0631 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0644\u0644\u062e\u0627\u062f\u0645\u061b \u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
+}
+
+function handleLogin(event) {
+  event.preventDefault();
+  const name = document.getElementById("login-name").value.trim();
+  const role = document.getElementById("login-role").value;
+  if (!name) return;
+
+  currentUser = { name, role };
+  saveLocal(STORAGE_KEYS.user, currentUser);
+  updateUserUI();
+  renderReports();
+  document.getElementById("login-feedback").textContent = "\u062a\u0645 \u062d\u0641\u0638 \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062d\u0633\u0627\u0628 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632.";
+  showToast("\u062a\u0645 \u062d\u0641\u0638 \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062d\u0633\u0627\u0628");
+}
+
+window.addEventListener("scroll", () => {
+  const topBtn = document.getElementById("scroll-top-btn");
+  if (topBtn) topBtn.classList.toggle("visible", window.scrollY > 320);
+}, { passive: true });
+
+updateUserUI();
+renderMedCard();
+setFieldGuide("car");
+renderReports();
+renderChat();
+initMap();
+applyTheme(currentTheme);
+refreshSharedData();
+setInterval(refreshSharedData, 7000);
+</script>
+</body>
+</html>
